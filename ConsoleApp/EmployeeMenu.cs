@@ -163,12 +163,19 @@ namespace ConsoleApp
 
         /// <summary>
         /// Оборачивает выбранного сотрудника декоратором IntermediateEnglishCertificate.
+        /// Если характеристика уже добавлена, выводит сообщение и ничего не меняет.
         /// </summary>
         private void AddEnglishCertificate()
         {
             int index = SelectEmployeeIndex();
             if (index == -1)
             {
+                return;
+            }
+
+            if (HasEnglishCertificate(employees[index]))
+            {
+                Console.WriteLine("У сотрудника уже есть характеристика «Английский Intermediate».");
                 return;
             }
 
@@ -188,12 +195,19 @@ namespace ConsoleApp
 
         /// <summary>
         /// Оборачивает выбранного сотрудника декоратором AcademicDegree.
+        /// Если характеристика уже добавлена, выводит сообщение и ничего не меняет.
         /// </summary>
         private void AddAcademicDegree()
         {
             int index = SelectEmployeeIndex();
             if (index == -1)
             {
+                return;
+            }
+
+            if (HasAcademicDegree(employees[index]))
+            {
+                Console.WriteLine("У сотрудника уже есть характеристика «Учёная степень».");
                 return;
             }
 
@@ -248,6 +262,68 @@ namespace ConsoleApp
             string removedName = employees[index].Name;
             employees.RemoveAt(index);
             Console.WriteLine("Сотрудник «" + removedName + "» удалён.");
+        }
+
+        /// <summary>
+        /// Проверяет, есть ли в цепочке декораторов сотрудника характеристика «Знание английского».
+        /// </summary>
+        /// <param name="employee">Сотрудник, у которого проверяется цепочка.</param>
+        /// <returns>true, если декоратор IntermediateEnglishCertificate уже добавлен.</returns>
+        private bool HasEnglishCertificate(Employee employee)
+        {
+            Employee current = employee;
+            bool finished = false;
+
+            while (!finished)
+            {
+                if (current is IntermediateEnglishCertificate)
+                {
+                    return true;
+                }
+
+                if (current is EmployeeDecorator)
+                {
+                    EmployeeDecorator decorator = (EmployeeDecorator)current;
+                    current = decorator.Employee;
+                }
+                else
+                {
+                    finished = true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Проверяет, есть ли в цепочке декораторов сотрудника характеристика «Учёная степень».
+        /// </summary>
+        /// <param name="employee">Сотрудник, у которого проверяется цепочка.</param>
+        /// <returns>true, если декоратор AcademicDegree уже добавлен.</returns>
+        private bool HasAcademicDegree(Employee employee)
+        {
+            Employee current = employee;
+            bool finished = false;
+
+            while (!finished)
+            {
+                if (current is AcademicDegree)
+                {
+                    return true;
+                }
+
+                if (current is EmployeeDecorator)
+                {
+                    EmployeeDecorator decorator = (EmployeeDecorator)current;
+                    current = decorator.Employee;
+                }
+                else
+                {
+                    finished = true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -324,22 +400,35 @@ namespace ConsoleApp
             return result;
         }
 
+        
         /// <summary>
         /// Запрашивает положительное число для базовой зарплаты.
+        /// Значения NaN и бесконечность не принимаются.
         /// </summary>
         /// <param name="prompt">Подсказка для ввода.</param>
         /// <returns>Положительное число (базовая зарплата).</returns>
         private double ReadPositiveDouble(string prompt)
         {
-            double result;
-            Console.Write(prompt);
-            string raw = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+            double result = 0;
+            bool correct = false;
 
-            while (!double.TryParse(raw, NumberStyles.Any, CultureInfo.InvariantCulture, out result) || result <= 0)
+            while (!correct)
             {
-                Console.WriteLine("Введите корректное положительное число.");
                 Console.Write(prompt);
-                raw = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+                string raw = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+
+                if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out result))
+                {
+                    if (!double.IsNaN(result) && !double.IsInfinity(result) && result > 0)
+                    {
+                        correct = true;
+                    }
+                }
+
+                if (!correct)
+                {
+                    Console.WriteLine("Введите корректное положительное число.");
+                }
             }
 
             return result;
